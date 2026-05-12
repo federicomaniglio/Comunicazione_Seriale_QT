@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>256</width>
-    <height>164</height>
+    <width>261</width>
+    <height>238</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -46,13 +46,23 @@
      <string>Manda messaggio in seriale</string>
     </property>
    </widget>
+   <widget class="QComboBox" name="serialPorts">
+    <property name="geometry">
+     <rect>
+      <x>90</x>
+      <y>120</y>
+      <width>82</width>
+      <height>26</height>
+     </rect>
+    </property>
+   </widget>
   </widget>
   <widget class="QMenuBar" name="menubar">
    <property name="geometry">
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>256</width>
+     <width>261</width>
      <height>33</height>
     </rect>
    </property>

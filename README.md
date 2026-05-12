@@ -51,26 +51,50 @@ L'integrazione di `QSerialPort` all'interno della classe è strutturata come seg
 
 ### Header (`mainwindow.h`)
 
--   **Inclusione**: `#include <QSerialPort>`
--   **Membro privato**: `QSerialPort *serialPort;` è dichiarato come puntatore privato per gestire la comunicazione. Sebbene sia un puntatore, viene gestito dal sistema **Parent-Child di Qt**: passandogli `this` nel costruttore, Qt si occupa della sua distruzione automatica quando la `MainWindow` viene eliminata.
+-   **Inclusione**: `#include <QSerialPort>` e `#include <QSerialPortInfo>`
+-   **Membro privato**: `QSerialPort *serialPort;` è dichiarato come puntatore privato per gestire la comunicazione. Viene inizializzato a `nullptr` nel costruttore.
 
 ### Sorgente (`mainwindow.cpp`)
 
--   **Inizializzazione**: Nel costruttore della classe, l'oggetto viene istanziato e configurato:
+-   **Caricamento Porte**: All'avvio, l'applicazione scansiona le porte disponibili e le aggiunge a un `QComboBox` (`serialPorts`):
     
     ```cpp
-    this->serialPort = new QSerialPort(this);
-    this->serialPort->setPortName("COM3"); // Imposta la porta (es. COM3)
-    this->serialPort->setBaudRate(QSerialPort::Baud115200); // Imposta il Baud Rate
-    this->serialPort->open(QIODevice::WriteOnly); // Apre la porta in modalità sola scrittura
+    void MainWindow::caricaSerialPort() {
+        QList<QSerialPortInfo> serialPorts = QSerialPortInfo::availablePorts();
+        for (const QSerialPortInfo &serialPortInfo: serialPorts) {
+            ui->serialPorts->addItem(serialPortInfo.portName());
+        }
+    }
     ```
     
--   **Pulizia (Distruttore)**: Nel distruttore è stata aggiunta la chiusura esplicita della porta:
+-   **Inizializzazione Dinamica**: Al cambio della porta selezionata nel menu a tendina, la porta precedente viene chiusa e ne viene aperta una nuova:
+    
+    ```cpp
+    void MainWindow::initialize_serial_port() {
+        if (this->serialPort) {
+            if (this->serialPort->isOpen()) {
+                this->serialPort->close();
+            }
+        } else {
+            this->serialPort = new QSerialPort(this);
+        }
+    
+        this->serialPort->setPortName(ui->serialPorts->currentText());
+        this->serialPort->setBaudRate(QSerialPort::Baud115200);
+        this->serialPort->open(QIODevice::WriteOnly);
+    }
+    ```
+    
+-   **Slot Corretto**: Viene utilizzato lo slot `on_serialPorts_currentIndexChanged()` per reagire alla selezione dell'utente.
+    
+-   **Pulizia (Distruttore)**: Nel distruttore la porta viene chiusa se l'oggetto esiste:
     
     ```cpp
     MainWindow::~MainWindow() {
         delete ui;
-        this->serialPort->close(); // Chiude la comunicazione in modo pulito
+        if (this->serialPort) {
+            this->serialPort->close();
+        }
     }
     ```
     
@@ -85,4 +109,4 @@ L'integrazione di `QSerialPort` all'interno della classe è strutturata come seg
 
 ## 3. Funzionamento Generale
 
-Il progetto utilizza un pulsante (`bottoneSeriale`) per invertire uno stato booleano. Ad ogni click, viene inviato un carattere ("1" o "0") sulla porta seriale configurata per comandare un dispositivo esterno (come un Arduino).
+Il progetto utilizza un pulsante (`bottoneSeriale`) per invertire uno stato booleano e un menu a tendina (`serialPorts`) per selezionare la porta. Ad ogni click sul pulsante, viene inviato un carattere ("1" o "0") sulla porta seriale correntemente selezionata per comandare un dispositivo esterno.
